@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package datactl;
+
+option go_package = "github.com/arcticOak2/strata/gen/datactl";
+
+// DataControl is the control plane service running on data nodes.
+// The meta Raft leader calls Bootstrap to form a partition's Raft group and
+// RemoveVoter to remove a node from a partition's Raft group.
+service DataControl {
+  rpc Bootstrap(BootstrapRequest)       returns (BootstrapResponse);
+  rpc RemoveVoter(RemoveVoterRequest)   returns (RemoveVoterResponse);
+  rpc AddVoter(AddVoterRequest)         returns (AddVoterResponse);
+}
+
+message Voter {
+  string id        = 1;
+  string raft_addr = 2;
+}
+
+message BootstrapRequest {
+  int32          partition_id = 1;
+  int32          global_id    = 2;
+  string         raft_bind    = 3;
+  repeated Voter voters       = 4;
+}
+
+message BootstrapResponse {
+  bool already_bootstrapped = 1; // true when BoltDB already existed (ErrCantBootstrap — idempotent success)
+}
+
+message RemoveVoterRequest {
+  int32  global_id = 1;
+  string node_id   = 2;
+}
+
+message RemoveVoterResponse {}
+
+message AddVoterRequest {
+  int32  global_id = 1;
+  string node_id   = 2;
+  string raft_addr = 3;
+}
+message AddVoterResponse {}

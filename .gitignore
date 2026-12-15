@@ -1,0 +1,47 @@
+# Build output
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Binaries in project root or cmd directories
+/strata
+/bin/
+
+# Test cache and coverage
+coverage.out
+coverage.html
+*.coverprofile
+
+# Go workspace
+go.work
+go.work.sum
+
+# Runtime data directories
+example/tmp/
+tmp/
+data/
+
+# macOS
+.DS_Store
+
+# Compiled example binaries
+example/kv
+example/kvstore
+
+# Editor
+.vs/
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# AI tools
+.claude/
+.cursor/
+.aider*
+.copilot/
+*.aider.tags.cache.*
