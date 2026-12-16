@@ -772,3 +772,34 @@ func freeAddr(t *testing.T) string {
 	return addr
 }
 
+func TestLoadSettingsMaxStaleRead(t *testing.T) {
+	base := "" +
+		"cluster.role = data\n" +
+		"cluster.node_name = data-1\n" +
+		"cluster.bind_port = 7956\n" +
+		"data.raft_port = 9000\n" +
+		"data.ctrl_port = 9300\n" +
+		"data.dir = ./tmp/data-1\n"
+
+	s, err := LoadSettings(loadConf(t, base))
+	if err != nil {
+		t.Fatalf("LoadSettings: %v", err)
+	}
+	if s.MaxStaleRead != 0 {
+		t.Errorf("MaxStaleRead default = %v, want 0", s.MaxStaleRead)
+	}
+
+	s, err = LoadSettings(loadConf(t, base+"data.max_stale_read = 5s\n"))
+	if err != nil {
+		t.Fatalf("LoadSettings: %v", err)
+	}
+	if s.MaxStaleRead != 5*time.Second {
+		t.Errorf("MaxStaleRead = %v, want 5s", s.MaxStaleRead)
+	}
+
+	for _, bad := range []string{"five", "-1s"} {
+		if _, err := LoadSettings(loadConf(t, base+"data.max_stale_read = "+bad+"\n")); err == nil {
+			t.Errorf("expected error for data.max_stale_read = %s", bad)
+		}
+	}
+}

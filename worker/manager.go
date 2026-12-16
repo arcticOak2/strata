@@ -20,6 +20,8 @@ type StratumManager struct {
 	raftBaseDir string
 	fsmFactory  func(partitionID int32) raft.FSM
 
+	maxStaleRead time.Duration
+
 	mu     sync.RWMutex
 	strata map[int32]*Stratum
 }
@@ -103,11 +105,12 @@ func (sm *StratumManager) Bootstrap(localPartID, globalID int32, voters []DataVo
 		return false, fmt.Errorf("StratumManager: fsmFactory is nil")
 	}
 	st := &Stratum{
-		NodeID:      sm.nodeID,
-		PartitionID: localPartID,
-		RaftDir:     raftDir,
-		RaftBind:    raftBind,
-		FSM:         sm.fsmFactory(localPartID),
+		NodeID:       sm.nodeID,
+		PartitionID:  localPartID,
+		RaftDir:      raftDir,
+		RaftBind:     raftBind,
+		FSM:          sm.fsmFactory(localPartID),
+		MaxStaleRead: sm.maxStaleRead,
 	}
 	alreadyBootstrapped, err := st.Open(voters)
 	if err != nil {
@@ -115,6 +118,16 @@ func (sm *StratumManager) Bootstrap(localPartID, globalID int32, voters []DataVo
 	}
 	sm.strata[globalID] = st
 	return alreadyBootstrapped, nil
+}
+
+// SetMaxStaleRead sets the limit for current and future partitions.
+func (sm *StratumManager) SetMaxStaleRead(d time.Duration) {
+	sm.mu.Lock()
+	defer sm.mu.Unlock()
+	sm.maxStaleRead = d
+	for _, st := range sm.strata {
+		st.MaxStaleRead = d
+	}
 }
 
 func (sm *StratumManager) Store(globalID int32) (*Stratum, bool) {

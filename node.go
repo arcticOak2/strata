@@ -53,6 +53,8 @@ type Settings struct {
 	DataCtrlPort int
 	DataDir      string
 
+	MaxStaleRead time.Duration
+
 	// FSMFactory is called once per Bootstrap to create the FSM for each data partition.
 	// Required for worker-role nodes; ignored for coordinator-role nodes.
 	FSMFactory func(partitionID int32) raft.FSM
@@ -132,6 +134,14 @@ func LoadSettings(c *config.Config) (Settings, error) {
 		if err != nil {
 			return Settings{}, err
 		}
+		if raw, ok := c.Get("data.max_stale_read"); ok && strings.TrimSpace(raw) != "" {
+			raw = strings.TrimSpace(raw)
+			d, err := time.ParseDuration(raw)
+			if err != nil || d < 0 {
+				return Settings{}, fmt.Errorf("data.max_stale_read %q: want a non-negative duration like 5s", raw)
+			}
+			s.MaxStaleRead = d
+		}
 	default:
 		return Settings{}, fmt.Errorf("cluster.role must be meta or data, got %q", role)
 	}
@@ -205,6 +215,7 @@ func NewNode(s Settings) (*Node, error) {
 		ctrlAddr := net.JoinHostPort(bindHost, strconv.Itoa(s.DataCtrlPort))
 
 		mgr := worker.NewStratumManager(s.NodeName, s.DataDir, s.FSMFactory)
+		mgr.SetMaxStaleRead(s.MaxStaleRead)
 		cs := worker.NewControlServer(ctrlAddr, mgr)
 		if err := cs.Start(); err != nil {
 			return nil, fmt.Errorf("data control server: %w", err)
