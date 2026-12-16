@@ -35,6 +35,10 @@ type Stratum struct {
 	RaftBind    string
 	FSM         raft.FSM
 
+	// MaxStaleRead limits how long a follower serves local reads after losing
+	// its leader. 0 means no limit.
+	MaxStaleRead time.Duration
+
 	raft *raft.Raft
 	bolt *raftboltdb.BoltStore
 }
@@ -230,6 +234,25 @@ func (st *Stratum) removeVoter(id string) error {
 			}
 			return nil
 		}
+	}
+	return nil
+}
+
+// ErrStaleRead is returned by CheckRead.
+var ErrStaleRead = errors.New("strata: no leader contact within max stale read")
+
+// CheckRead returns ErrStaleRead if this node is a follower that hasn't heard
+// from a leader within MaxStaleRead. Call it before reading the FSM.
+func (st *Stratum) CheckRead() error {
+	if st.MaxStaleRead <= 0 || st.raft == nil {
+		return nil
+	}
+	if st.raft.State() == raft.Leader {
+		return nil
+	}
+	last := st.raft.LastContact()
+	if last.IsZero() || time.Since(last) > st.MaxStaleRead {
+		return ErrStaleRead
 	}
 	return nil
 }

@@ -231,6 +231,8 @@ Reads are served from the **local FSM** without a quorum check. This means:
 
 This is an intentional AP trade-off for the read path. Writes remain strictly CP.
 
+A follower cut off from its leader can keep serving data that is minutes old. Set `data.max_stale_read` to make it refuse local reads after that long without a leader. Keep it above the election timeout.
+
 ---
 
 ## Bootstrap flow
@@ -402,6 +404,7 @@ The local node is identified by matching `meta.raft_port` against the brokers li
 data.raft_port  = 9000   # base port; each partition uses base + globalPartitionID
 data.ctrl_port  = 9300   # gRPC control endpoint (called by the control plane)
 data.dir        = ./data/raft
+data.max_stale_read = 5s   # optional, off by default
 ```
 
 **Example configs:**
@@ -479,6 +482,7 @@ Write methods return `ErrNotLeader` when called on a follower. Redirect to the `
 | `Apply(cmd []byte) raft.ApplyFuture` | Apply a command through the partition's Raft group (leader only) |
 | `IsLeader() bool` | Whether this node is the leader for this partition |
 | `LeaderAddr() string` | Current leader's Raft address (from `raft.Leader()`) |
+| `CheckRead() error` | `ErrStaleRead` if this follower lost its leader for longer than `MaxStaleRead` |
 | `FSM() raft.FSM` | The application state machine for this partition |
 
 ### Gossip

@@ -10,6 +10,9 @@ import (
 // Identical to coordinator.ErrNotLeader; both check with errors.Is.
 var ErrNotLeader = coordinator.ErrNotLeader
 
+// ErrStaleRead is returned by Stratum.CheckRead.
+var ErrStaleRead = worker.ErrStaleRead
+
 type (
 	CreateSpaceRequest = coordinator.CreateSpaceRequest
 	Space              = coordinator.Space

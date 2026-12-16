@@ -229,6 +229,10 @@ func (s *server) handlePartition(w http.ResponseWriter, r *http.Request) {
 
 	switch r.Method {
 	case http.MethodGet:
+		if err := st.CheckRead(); err != nil {
+			http.Error(w, err.Error(), http.StatusServiceUnavailable)
+			return
+		}
 		// st.PartitionID is the space-local shard index used as the FSM registry key.
 		// partID (GlobalID) is used only for StratumManager lookup.
 		fsm, ok := s.reg.get(st.PartitionID)

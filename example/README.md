@@ -234,6 +234,7 @@ Reads are served **directly from the local FSM** of whichever data node meta red
 - Reads are available as long as one voter is reachable, even with quorum lost.
 - A follower slightly behind in log replication may return a stale value for a brief window (typically < 100ms on a local network).
 - After a leader change, the new leader's FSM may lag by a few log entries until it applies them.
+- A follower cut off from its leader can stay stale much longer. Set `data.max_stale_read` to make it return `503` instead.
 
 This is an intentional **AP trade-off** for the read path. Writes remain strictly CP.
 
